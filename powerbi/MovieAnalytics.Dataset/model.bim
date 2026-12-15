@@ -1,0 +1,242 @@
+{
+  "name": "MovieAnalytics",
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "expressions": [
+      {
+        "name": "DataFolder",
+        "kind": "m",
+        "expression": "\"c:\\\\Users\\\\Aditya Mani Tripathi\\\\OneDrive\\\\Desktop\\\\HCL Project\\\\data\\\\processed\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "tables": [
+      {
+        "name": "fact_movie_metrics",
+        "columns": [
+          { "name": "movie_id", "dataType": "int64", "sourceColumn": "movie_id" },
+          { "name": "date_key", "dataType": "int64", "sourceColumn": "date_key" },
+          { "name": "director_id", "dataType": "int64", "sourceColumn": "director_id" },
+          { "name": "budget_usd", "dataType": "double", "sourceColumn": "budget_usd", "formatString": "$#,0" },
+          { "name": "revenue_usd", "dataType": "double", "sourceColumn": "revenue_usd", "formatString": "$#,0" },
+          { "name": "profit_usd", "dataType": "double", "sourceColumn": "profit_usd", "formatString": "$#,0" },
+          { "name": "roi_pct", "dataType": "double", "sourceColumn": "roi_pct", "formatString": "0.0\"%\"" },
+          { "name": "vote_average", "dataType": "double", "sourceColumn": "vote_average", "formatString": "0.00" },
+          { "name": "vote_count", "dataType": "int64", "sourceColumn": "vote_count", "formatString": "#,0" },
+          { "name": "popularity_score", "dataType": "double", "sourceColumn": "popularity_score" },
+          { "name": "genre_count", "dataType": "int64", "sourceColumn": "genre_count" },
+          { "name": "budget_tier", "dataType": "string", "sourceColumn": "budget_tier" },
+          { "name": "data_quality_flag", "dataType": "string", "sourceColumn": "data_quality_flag" },
+          { "name": "is_financially_complete", "dataType": "int64", "sourceColumn": "is_financially_complete" }
+        ],
+        "measures": [
+          { "name": "Total Films", "expression": "DISTINCTCOUNT(fact_movie_metrics[movie_id])", "formatString": "#,0" },
+          { "name": "Financially Complete Films", "expression": "CALCULATE(DISTINCTCOUNT(fact_movie_metrics[movie_id]), fact_movie_metrics[is_financially_complete] = 1)", "formatString": "#,0" },
+          { "name": "Financial Completeness %", "expression": "DIVIDE([Financially Complete Films], [Total Films], 0)", "formatString": "0.0%" },
+          { "name": "Total Gross Revenue (USD)", "expression": "SUM(fact_movie_metrics[revenue_usd])", "formatString": "$#,0" },
+          { "name": "Attributed Genre Revenue (USD)", "expression": "SUMX(bridge_movie_genre, RELATED(fact_movie_metrics[revenue_usd]) * bridge_movie_genre[genre_weight])", "formatString": "$#,0" },
+          { "name": "Total Net Profit (USD)", "expression": "CALCULATE(SUM(fact_movie_metrics[profit_usd]), fact_movie_metrics[is_financially_complete] = 1)", "formatString": "$#,0" },
+          { "name": "Attributed Genre Profit (USD)", "expression": "SUMX(FILTER(bridge_movie_genre, RELATED(fact_movie_metrics[is_financially_complete]) = 1), RELATED(fact_movie_metrics[profit_usd]) * bridge_movie_genre[genre_weight])", "formatString": "$#,0" },
+          { "name": "Unweighted Avg Rating", "expression": "AVERAGE(fact_movie_metrics[vote_average])", "formatString": "0.00" },
+          { "name": "Weighted Avg Rating", "expression": "DIVIDE(SUMX(fact_movie_metrics, fact_movie_metrics[vote_average] * fact_movie_metrics[vote_count]), SUM(fact_movie_metrics[vote_count]), 0)", "formatString": "0.00" },
+          { "name": "Median ROI %", "expression": "MEDIAN(fact_movie_metrics[roi_pct])", "formatString": "0.0\"%\"" },
+          { "name": "Missing Budget Films", "expression": "CALCULATE([Total Films], fact_movie_metrics[budget_usd] <= 0)", "formatString": "#,0" },
+          { "name": "Zero Revenue Films", "expression": "CALCULATE([Total Films], fact_movie_metrics[revenue_usd] <= 0)", "formatString": "#,0" }
+        ],
+        "partitions": [
+          {
+            "name": "fact_movie_metrics",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"\\fact_movie_metrics.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true])",
+                "in",
+                "    Promoted"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_movie",
+        "columns": [
+          { "name": "movie_id", "dataType": "int64", "sourceColumn": "movie_id" },
+          { "name": "imdb_id", "dataType": "string", "sourceColumn": "imdb_id" },
+          { "name": "title", "dataType": "string", "sourceColumn": "title" },
+          { "name": "original_language", "dataType": "string", "sourceColumn": "original_language" },
+          { "name": "runtime_minutes", "dataType": "double", "sourceColumn": "runtime_minutes" },
+          { "name": "production_company", "dataType": "string", "sourceColumn": "production_company" }
+        ],
+        "partitions": [
+          {
+            "name": "dim_movie",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"\\dim_movie.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true])",
+                "in",
+                "    Promoted"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_date",
+        "columns": [
+          { "name": "date_key", "dataType": "int64", "sourceColumn": "date_key" },
+          { "name": "full_date", "dataType": "dateTime", "sourceColumn": "full_date" },
+          { "name": "release_year", "dataType": "int64", "sourceColumn": "release_year" },
+          { "name": "release_decade", "dataType": "int64", "sourceColumn": "release_decade" },
+          { "name": "release_quarter", "dataType": "int64", "sourceColumn": "release_quarter" },
+          { "name": "release_month", "dataType": "int64", "sourceColumn": "release_month" },
+          { "name": "month_name", "dataType": "string", "sourceColumn": "month_name" }
+        ],
+        "hierarchies": [
+          {
+            "name": "Release Hierarchy",
+            "levels": [
+              { "name": "Decade", "ordinal": 0, "column": "release_decade" },
+              { "name": "Year", "ordinal": 1, "column": "release_year" },
+              { "name": "Month", "ordinal": 2, "column": "month_name" }
+            ]
+          }
+        ],
+        "partitions": [
+          {
+            "name": "dim_date",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"\\dim_date.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true])",
+                "in",
+                "    Promoted"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_director",
+        "columns": [
+          { "name": "director_id", "dataType": "int64", "sourceColumn": "director_id" },
+          { "name": "director_name", "dataType": "string", "sourceColumn": "director_name" }
+        ],
+        "partitions": [
+          {
+            "name": "dim_director",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"\\dim_director.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true])",
+                "in",
+                "    Promoted"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_genre",
+        "columns": [
+          { "name": "genre_id", "dataType": "int64", "sourceColumn": "genre_id" },
+          { "name": "genre_name", "dataType": "string", "sourceColumn": "genre_name" }
+        ],
+        "partitions": [
+          {
+            "name": "dim_genre",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"\\dim_genre.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true])",
+                "in",
+                "    Promoted"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "bridge_movie_genre",
+        "columns": [
+          { "name": "movie_id", "dataType": "int64", "sourceColumn": "movie_id" },
+          { "name": "genre_id", "dataType": "int64", "sourceColumn": "genre_id" },
+          { "name": "genre_rank", "dataType": "int64", "sourceColumn": "genre_rank" },
+          { "name": "genre_weight", "dataType": "double", "sourceColumn": "genre_weight" }
+        ],
+        "partitions": [
+          {
+            "name": "bridge_movie_genre",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(File.Contents(DataFolder & \"\\bridge_movie_genre.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true])",
+                "in",
+                "    Promoted"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "fact_to_dim_movie",
+        "fromTable": "fact_movie_metrics",
+        "fromColumn": "movie_id",
+        "toTable": "dim_movie",
+        "toColumn": "movie_id",
+        "fromCardinality": "one",
+        "toCardinality": "one"
+      },
+      {
+        "name": "fact_to_dim_date",
+        "fromTable": "fact_movie_metrics",
+        "fromColumn": "date_key",
+        "toTable": "dim_date",
+        "toColumn": "date_key"
+      },
+      {
+        "name": "fact_to_dim_director",
+        "fromTable": "fact_movie_metrics",
+        "fromColumn": "director_id",
+        "toTable": "dim_director",
+        "toColumn": "director_id"
+      },
+      {
+        "name": "bridge_to_fact_movie",
+        "fromTable": "bridge_movie_genre",
+        "fromColumn": "movie_id",
+        "toTable": "fact_movie_metrics",
+        "toColumn": "movie_id",
+        "crossFilteringBehavior": "bothDirections"
+      },
+      {
+        "name": "bridge_to_dim_genre",
+        "fromTable": "bridge_movie_genre",
+        "fromColumn": "genre_id",
+        "toTable": "dim_genre",
+        "toColumn": "genre_id"
+      }
+    ]
+  }
+}

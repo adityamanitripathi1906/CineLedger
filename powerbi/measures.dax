@@ -1,0 +1,63 @@
+// =============================================================================
+// Project 22: Power BI DAX Measures
+// Star Schema: FACT_MOVIE_METRICS -> DIM_MOVIE, DIM_DATE, DIM_DIRECTOR,
+//              BRIDGE_MOVIE_GENRE <-> DIM_GENRE
+// =============================================================================
+
+Total Films =
+DISTINCTCOUNT(fact_movie_metrics[movie_id])
+
+Financially Complete Films =
+CALCULATE(
+    DISTINCTCOUNT(fact_movie_metrics[movie_id]),
+    fact_movie_metrics[is_financially_complete] = 1
+)
+
+Financial Completeness % =
+DIVIDE([Financially Complete Films], [Total Films], 0)
+
+Total Gross Revenue (USD) =
+SUM(fact_movie_metrics[revenue_usd])
+
+Attributed Genre Revenue (USD) =
+SUMX(
+    bridge_movie_genre,
+    RELATED(fact_movie_metrics[revenue_usd]) * bridge_movie_genre[genre_weight]
+)
+
+Total Net Profit (USD) =
+CALCULATE(
+    SUM(fact_movie_metrics[profit_usd]),
+    fact_movie_metrics[is_financially_complete] = 1
+)
+
+Attributed Genre Profit (USD) =
+SUMX(
+    FILTER(bridge_movie_genre, RELATED(fact_movie_metrics[is_financially_complete]) = 1),
+    RELATED(fact_movie_metrics[profit_usd]) * bridge_movie_genre[genre_weight]
+)
+
+Unweighted Avg Rating =
+AVERAGE(fact_movie_metrics[vote_average])
+
+Weighted Avg Rating =
+DIVIDE(
+    SUMX(fact_movie_metrics, fact_movie_metrics[vote_average] * fact_movie_metrics[vote_count]),
+    SUM(fact_movie_metrics[vote_count]),
+    0
+)
+
+Median ROI % =
+MEDIAN(fact_movie_metrics[roi_pct])
+
+Missing Budget Films =
+CALCULATE(
+    [Total Films],
+    fact_movie_metrics[budget_usd] <= 0
+)
+
+Zero Revenue Films =
+CALCULATE(
+    [Total Films],
+    fact_movie_metrics[revenue_usd] <= 0
+)
