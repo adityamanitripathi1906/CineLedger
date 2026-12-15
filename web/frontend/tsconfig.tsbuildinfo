@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/analyticsview.tsx","./src/components/brandlogo.tsx","./src/components/diarywatchlistview.tsx","./src/components/leaderboardsview.tsx","./src/components/moviemodal.tsx","./src/components/posterimage.tsx","./src/utils/format.ts"],"version":"5.9.3"}
