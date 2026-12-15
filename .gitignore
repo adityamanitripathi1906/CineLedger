@@ -1,0 +1,22 @@
+# Python & environments
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Databases & local logs
+*.db-journal
+*.log
+
+# Node & Frontend
+web/frontend/node_modules/
+web/frontend/dist/
+.vite/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
