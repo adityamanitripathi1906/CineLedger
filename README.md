@@ -39,11 +39,15 @@ An end-to-end **Sports & Entertainment Data Analytics + Cinephile Web Platform**
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-### 3. Launch the CineLedger Web App (Single Server)
+### 3. Launch the CineLedger Web App Locally
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn web.backend.main:app --host 127.0.0.1 --port 8000
 ```
 Then open `http://127.0.0.1:8000` in your browser.
+
+### 4. Deploy to Vercel (Full-Stack Vite + FastAPI)
+The repository includes [vercel.json](vercel.json), [api/index.py](api/index.py), [.vercelignore](.vercelignore), and lean runtime dependencies in [requirements.txt](requirements.txt) (offline ETL/PDF tools are separated into [requirements-dev.txt](requirements-dev.txt)):
+- Import `https://github.com/adityamanitripathi1906/CineLedger` on Vercel (or run `npx vercel --prod`), and Vercel builds `web/frontend/dist` and serves `/api/*` via FastAPI with `/tmp` SQLite staging.
 
 ---
 

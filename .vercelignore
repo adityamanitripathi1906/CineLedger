@@ -1,0 +1,14 @@
+# Exclude large offline analytics/BI/ETL assets from Vercel serverless uploads
+data/raw/
+data/processed/
+powerbi/
+reports/
+notebooks/
+tests/
+docs/
+.venv/
+web/frontend/node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/

@@ -13,6 +13,8 @@ Serves:
 
 from __future__ import annotations
 
+import os
+import shutil
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,8 +27,21 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-DB_PATH = BASE_DIR / "data" / "movie_analytics.db"
+SOURCE_DB_PATH = BASE_DIR / "data" / "movie_analytics.db"
+TMP_DB_PATH = Path("/tmp/movie_analytics.db")
 FRONTEND_DIST = BASE_DIR / "web" / "frontend" / "dist"
+
+
+def resolve_db_path() -> Path:
+    """Use /tmp copy on read-only serverless filesystems (e.g. Vercel)."""
+    if os.environ.get("VERCEL") or not os.access(SOURCE_DB_PATH.parent, os.W_OK):
+        if not TMP_DB_PATH.exists() and SOURCE_DB_PATH.exists():
+            shutil.copy2(SOURCE_DB_PATH, TMP_DB_PATH)
+        return TMP_DB_PATH
+    return SOURCE_DB_PATH
+
+
+DB_PATH = resolve_db_path()
 
 app = FastAPI(
     title="CineLedger API — Movie Ratings & Box-Office Intelligence",

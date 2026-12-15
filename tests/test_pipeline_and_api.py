@@ -68,6 +68,9 @@ def test_edge_cases_in_sqlite_star_schema() -> None:
 
 
 def test_api_endpoints_and_user_persistence() -> None:
+    from api.index import app as vercel_app
+
+    assert vercel_app is app
     res = client.get("/api/health")
     assert res.status_code == 200
     assert res.json()["movies_loaded"] == 4803
