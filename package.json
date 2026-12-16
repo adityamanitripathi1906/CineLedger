@@ -1,0 +1,7 @@
+{
+  "name": "cineledger-root",
+  "private": true,
+  "scripts": {
+    "vercel-build": "npm --prefix web/frontend ci && npm --prefix web/frontend run build"
+  }
+}
